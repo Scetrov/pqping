@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/rsa"
 	"net"
 	"os"
 	"path/filepath"
@@ -78,6 +79,39 @@ func TestSSHHandshakeDeadline(t *testing.T) {
 	defer cancel()
 	if got := probeSSH(ctx, endpoint{"ssh", "fixture.invalid", port}, address, true, sshTrust{}); got.outcome != timedOut {
 		t.Fatalf("got %+v; want timeout", got)
+	}
+}
+
+func TestSSHHostKeyPolicy(t *testing.T) {
+	modern := fixtureSSHKey(t).PublicKey()
+	rsaKey, err := rsa.GenerateKey(rand.Reader, 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	weak, err := ssh.NewPublicKey(&rsaKey.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	certificate := func(host, authority ssh.PublicKey, format string) *ssh.Certificate {
+		return &ssh.Certificate{Key: host, SignatureKey: authority, Signature: &ssh.Signature{Format: format}}
+	}
+	for _, tc := range []struct {
+		name string
+		key  ssh.PublicKey
+		want bool
+	}{
+		{"modern host key", modern, true},
+		{"undersized host key", weak, false},
+		{"modern host certificate", certificate(modern, modern, ssh.KeyAlgoED25519), true},
+		{"undersized certificate key", certificate(weak, modern, ssh.KeyAlgoED25519), false},
+		{"undersized authority key", certificate(modern, weak, ssh.KeyAlgoRSASHA256), false},
+		{"legacy certificate signature", certificate(modern, modern, ssh.KeyAlgoRSA), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := permittedSSHHostKey(tc.key); got != tc.want {
+				t.Fatalf("permittedSSHHostKey = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 

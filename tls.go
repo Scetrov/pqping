@@ -2,6 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/ed25519"
+	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
@@ -14,6 +17,42 @@ import (
 )
 
 const tlsHybrid = "X25519MLKEM768"
+
+var errTLSPeerKeyPolicy = errors.New("no verified certificate chain meets the TLS peer key policy")
+
+func permittedPeerPublicKey(publicKey any) bool {
+	switch key := publicKey.(type) {
+	case *rsa.PublicKey:
+		return key.N.BitLen() >= 2048
+	case *ecdsa.PublicKey:
+		return key.Curve.Params().BitSize >= 224
+	case ed25519.PublicKey:
+		return len(key) == ed25519.PublicKeySize
+	default:
+		return false
+	}
+}
+
+// This supplements Go's hostname and trust-root checks rather than replacing
+// them. An alternate chain may be used only if Go verified that chain too.
+func verifyTLSPeerKeys(state tls.ConnectionState) error {
+	for _, chain := range state.VerifiedChains {
+		if len(chain) == 0 {
+			continue
+		}
+		permitted := true
+		for _, cert := range chain {
+			if !permittedPeerPublicKey(cert.PublicKey) {
+				permitted = false
+				break
+			}
+		}
+		if permitted {
+			return nil
+		}
+	}
+	return errTLSPeerKeyPolicy
+}
 
 func probeTLS(ctx context.Context, e endpoint, address string, strict bool, roots *x509.CertPool) (a attempt) {
 	a = attempt{when: time.Now(), offer: "Go TLS 1.3 default groups"}
@@ -29,6 +68,7 @@ func probeTLS(ctx context.Context, e endpoint, address string, strict bool, root
 		ServerName: host, RootCAs: roots,
 		MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13,
 		SessionTicketsDisabled: true,
+		VerifyConnection:       verifyTLSPeerKeys,
 	}
 	if strict {
 		a.offer = tlsHybrid
@@ -50,6 +90,8 @@ func probeTLS(ctx context.Context, e endpoint, address string, strict bool, root
 		var certErr *tls.CertificateVerificationError
 		var peerErr *net.OpError
 		switch {
+		case errors.Is(err, errTLSPeerKeyPolicy):
+			a.outcome, a.identityState = identity, "key policy rejected"
 		case errors.As(err, &certErr):
 			state.PeerCertificates = certErr.UnverifiedCertificates
 			a.outcome, a.identityState = identity, "untrusted"

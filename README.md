@@ -31,6 +31,8 @@ go build -o pqping .
 - SSH defaults to port 22. It reads `$HOME/.ssh/known_hosts` and `/etc/ssh/ssh_known_hosts` and checks the observed host key against the original URI hostname. For a non-default port, use the `[hostname]:port` notation in `known_hosts`. Verify the key through a trusted channel before provisioning it. SSH client configuration, proxy commands and credentials are not used. The strict offer is `mlkem768x25519-sha256` only; the diagnostic uses libssh's default KEX policy.
 - URI user information is rejected. Paths, queries and fragments are not sent or reported. The diagnostic, when attempted, uses a fresh connection to the same resolved IP and port. DNS lookup and transport attempts each have a five-second budget.
 
+Both attempts reject RSA identity keys shorter than 2048 bits, including keys in TLS trust chains and SSH host certificate authorities. SSH does not offer CBC ciphers or SHA-1 MACs, and does not accept SHA-1 host certificate signatures. The diagnostic still uses the backend's default KEX groups; it does not relax identity or cipher policy.
+
 | Verdict | Exit | Example |
 | --- | ---: | --- |
 | `PASS` | 0 | Strict KEX completed with an approved hybrid algorithm and a verified peer. A classical signature does not disqualify it. |
@@ -55,7 +57,7 @@ go test -mod=readonly -tags integration ./...
 go vet -mod=readonly ./...
 ```
 
-The integration test builds and runs the executable against loopback HTTPS and SSH fixtures using temporary trust files. It checks hybrid success, HTTPS fallback, revoked SSH identity, and secret omission. The fixtures reject unexpected application data or SSH authentication.
+The integration test builds and runs the executable against loopback HTTPS and SSH fixtures using temporary trust files. It checks hybrid success, classical fallback, revoked SSH identity, and secret omission. The fixtures reject unexpected application data or SSH authentication. The [release checks](.github/workflows/ci.yml) also run Go's race detector, AddressSanitizer for the project’s cgo bridge, and `govulncheck` for reachable Go vulnerabilities.
 
 ## Maintainer: initial GitHub publication
 

@@ -21,7 +21,17 @@ static int probe_options(ssh_session s, const char *host,
     bool process_config = false;
     long seconds = timeout_ms / 1000;
     long useconds = (timeout_ms % 1000) * 1000;
+    // Match libssh's modern non-FIPS defaults without inheriting CBC or
+    // SHA-1 MACs from a different provider policy. KEX remains independent.
+    const char *ciphers = "chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,"
+                          "aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr";
+    const char *macs = "hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,"
+                       "hmac-sha2-256,hmac-sha2-512";
     return ssh_options_set(s, SSH_OPTIONS_PROCESS_CONFIG, &process_config) != SSH_OK ||
+           ssh_options_set(s, SSH_OPTIONS_CIPHERS_C_S, ciphers) != SSH_OK ||
+           ssh_options_set(s, SSH_OPTIONS_CIPHERS_S_C, ciphers) != SSH_OK ||
+           ssh_options_set(s, SSH_OPTIONS_HMAC_C_S, macs) != SSH_OK ||
+           ssh_options_set(s, SSH_OPTIONS_HMAC_S_C, macs) != SSH_OK ||
            ssh_options_set(s, SSH_OPTIONS_HOST, host) != SSH_OK ||
            ssh_options_set(s, SSH_OPTIONS_KNOWNHOSTS, "/dev/null") != SSH_OK ||
            ssh_options_set(s, SSH_OPTIONS_GLOBAL_KNOWNHOSTS, "/dev/null") != SSH_OK ||
@@ -133,12 +143,40 @@ func probeSSH(ctx context.Context, e endpoint, address string, strict bool, trus
 		return a
 	}
 	a.authAlgorithm = key.Type()
+	if !permittedSSHHostKey(key) {
+		a.outcome, a.identityState = identity, "key policy rejected"
+		return a
+	}
 	peer := &net.TCPAddr{IP: remoteIP.AsSlice(), Port: int(port), Zone: remoteIP.Zone()}
 	a.outcome, a.identityState = verifySSHHost(e.authority(), peer, key, trust)
 	if ctx.Err() != nil || !time.Now().Before(deadline) {
 		a.outcome = timedOut
 	}
 	return a
+}
+
+// The SSH handshake checks the host signature. Also check the strength of
+// keys in the known_hosts verification path, including any host certificate CA.
+func permittedSSHHostKey(key ssh.PublicKey) bool {
+	if cert, ok := key.(*ssh.Certificate); ok {
+		if cert.Signature == nil || !permittedSSHRawKey(cert.SignatureKey) {
+			return false
+		}
+		switch cert.Signature.Format {
+		case ssh.KeyAlgoRSASHA256, ssh.KeyAlgoRSASHA512,
+			ssh.KeyAlgoECDSA256, ssh.KeyAlgoECDSA384, ssh.KeyAlgoECDSA521,
+			ssh.KeyAlgoED25519, ssh.KeyAlgoSKECDSA256, ssh.KeyAlgoSKED25519:
+			key = cert.Key
+		default:
+			return false
+		}
+	}
+	return permittedSSHRawKey(key)
+}
+
+func permittedSSHRawKey(key ssh.PublicKey) bool {
+	publicKey, ok := key.(ssh.CryptoPublicKey)
+	return ok && permittedPeerPublicKey(publicKey.CryptoPublicKey())
 }
 
 func sshPeerDetails(address string, session C.ssh_session, connected bool, key ssh.PublicKey) []evidenceField {
