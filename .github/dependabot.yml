@@ -1,0 +1,26 @@
+version: 2
+
+# One weekly PR for version updates across both ecosystems.
+multi-ecosystem-groups:
+  all-dependencies:
+    schedule:
+      interval: weekly
+
+# GitHub groups security updates separately, per ecosystem.
+updates:
+  - package-ecosystem: gomod
+    directory: "/"
+    multi-ecosystem-group: all-dependencies
+    patterns: ["*"]
+    groups:
+      go-security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    multi-ecosystem-group: all-dependencies
+    patterns: ["*"]
+    groups:
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
