@@ -1,0 +1,14 @@
+# Local Go build and test artifacts
+/pqping
+/pqping.exe
+/*.test
+/*.test.exe
+/coverage.out
+
+# openspec
+.agent/skills/openspec-*
+.agent/workflows/opsx-*
+.github/prompts/opsx-*
+.github/skills/openspec-*
+.pi/prompts/opsx-*
+.pi/skills/openspec-*
