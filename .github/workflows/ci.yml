@@ -47,12 +47,22 @@ jobs:
             -DCMAKE_INSTALL_LIBDIR=lib -DWITH_EXAMPLES=OFF -DWITH_GSSAPI=OFF -DWITH_SERVER=OFF
           cmake --build libssh-build --parallel 2
           cmake --install libssh-build
-      - name: Test and vet the native HTTPS and SSH build
+      - name: Verify the native HTTPS and SSH build
         env:
           CGO_ENABLED: '1'
+          CGO_CFLAGS: '-O2 -g -Wall -Werror'
         run: |
           export PKG_CONFIG_PATH="$RUNNER_TEMP/libssh/lib/pkgconfig"
           export LD_LIBRARY_PATH="$RUNNER_TEMP/libssh/lib"
           go test -mod=readonly ./...
-          go test -mod=readonly -count=1 -tags integration -v ./...
+          go test -mod=readonly -count=1 -race -cover -tags integration -v ./...
+          go test -mod=readonly -count=1 -asan -tags integration ./...
           go vet -mod=readonly ./...
+      - name: Check reachable Go vulnerabilities
+        env:
+          CGO_ENABLED: '1'
+          GOSUMDB: sum.golang.org
+        run: |
+          export PKG_CONFIG_PATH="$RUNNER_TEMP/libssh/lib/pkgconfig"
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/libssh/lib"
+          go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...

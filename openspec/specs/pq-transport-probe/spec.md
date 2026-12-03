@@ -15,7 +15,7 @@ The command SHALL accept one HTTPS or SSH URI, use its explicit port or default 
 - **THEN** report a usage error without echoing secrets or attempting a connection.
 
 ### Requirement: Strict authenticated PQ key exchange
-The first handshake SHALL be fresh and offer only supported, explicitly approved PQ or hybrid KEX. PASS SHALL require completed transport key establishment with an observed approved KEX and verified endpoint identity. A classical server signature SHALL NOT disqualify a qualifying KEX.
+The first handshake SHALL be fresh and offer only supported, explicitly approved PQ or hybrid KEX. PASS SHALL require completed transport key establishment with an observed approved KEX and verified endpoint identity. A classical server signature that meets the identity policy SHALL NOT disqualify a qualifying KEX. Both strict and diagnostic attempts SHALL reject RSA identity keys shorter than 2048 bits, including keys in verified TLS certificate chains and SSH host certificate authorities. SSH SHALL offer only AES-GCM, AES-CTR or ChaCha20-Poly1305 ciphers and SHA-2 standalone MACs. SSH host certificates with legacy SHA-1 signatures SHALL NOT establish a verified identity.
 
 #### Scenario: Hybrid HTTPS with classical authentication
 - **WHEN** TLS 1.3 negotiates X25519MLKEM768 with a valid certificate chain and matching hostname
@@ -26,7 +26,7 @@ The first handshake SHALL be fresh and offer only supported, explicitly approved
 - **THEN** report PASS and disconnect before user authentication.
 
 #### Scenario: Untrusted identity
-- **WHEN** certificate verification fails or the SSH host key is unknown, changed or revoked (even if also listed as trusted)
+- **WHEN** certificate verification or the identity key policy fails, or the SSH host key is unknown, changed or revoked (even if also listed as trusted)
 - **THEN** report INCONCLUSIVE with the identity error and do not retry with verification disabled.
 
 ### Requirement: Diagnostic evidence and verdict

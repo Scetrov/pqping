@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
@@ -16,16 +18,21 @@ import (
 
 func tlsFixtureCert(t *testing.T) (tls.Certificate, *x509.CertPool) {
 	t.Helper()
-	pub, key, err := ed25519.GenerateKey(rand.Reader)
+	_, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return tlsFixtureCertWithKey(t, key)
+}
+
+func tlsFixtureCertWithKey(t *testing.T, key crypto.Signer) (tls.Certificate, *x509.CertPool) {
+	t.Helper()
 	template := &x509.Certificate{
 		SerialNumber: big.NewInt(1), DNSNames: []string{"example.test"}, IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1)},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
 		KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}
-	der, err := x509.CreateCertificate(rand.Reader, template, template, pub, key)
+	der, err := x509.CreateCertificate(rand.Reader, template, template, key.Public(), key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,6 +79,47 @@ func startTLSFixture(t *testing.T, cert tls.Certificate, groups []tls.CurveID, e
 	}()
 	t.Cleanup(func() { _ = listener.Close(); <-done })
 	return listener.Addr().String()
+}
+
+func TestTLSPeerRSAKeyPolicy(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		bits int
+		want outcome
+	}{
+		{"below minimum", 1024, identity},
+		{"at minimum", 2048, success},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key, err := rsa.GenerateKey(rand.Reader, tc.bits)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cert, roots := tlsFixtureCertWithKey(t, key)
+			address := startTLSFixture(t, cert, []tls.CurveID{tls.X25519MLKEM768}, "example.test")
+			for _, strict := range []bool{true, false} {
+				a := probeTLS(context.Background(), endpoint{host: "example.test"}, address, strict, roots)
+				if a.outcome != tc.want || (tc.want == identity && a.identityState != "key policy rejected") {
+					t.Fatalf("strict=%t: attempt = %+v; want %s", strict, a, tc.want)
+				}
+			}
+		})
+	}
+}
+
+func TestTLSVerifiedChainKeyPolicy(t *testing.T) {
+	cert := func(bits uint) *x509.Certificate {
+		return &x509.Certificate{PublicKey: &rsa.PublicKey{N: new(big.Int).Lsh(big.NewInt(1), bits-1)}}
+	}
+	leaf, weak, strong := cert(2048), cert(1024), cert(2048)
+	state := tls.ConnectionState{VerifiedChains: [][]*x509.Certificate{{leaf, weak}}}
+	if verifyTLSPeerKeys(state) != errTLSPeerKeyPolicy {
+		t.Fatal("accepted a chain with an undersized issuer key")
+	}
+	state.VerifiedChains = append(state.VerifiedChains, []*x509.Certificate{leaf, strong})
+	if err := verifyTLSPeerKeys(state); err != nil {
+		t.Fatalf("rejected eligible verified chain: %v", err)
+	}
 }
 
 func TestTLSProbe(t *testing.T) {
