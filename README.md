@@ -61,6 +61,10 @@ go vet -mod=readonly ./...
 
 The integration test builds and runs the executable against loopback HTTPS and SSH fixtures using temporary trust files. It checks hybrid success, classical fallback, revoked SSH identity, and secret omission. The fixtures reject unexpected application data or SSH authentication. The [release checks](.github/workflows/ci.yml) also run Go's race detector, AddressSanitizer for the project’s cgo bridge, and `govulncheck` for reachable Go vulnerabilities.
 
+## Maintainer: releases
+
+See [RELEASING.md](RELEASING.md) for signing version tags, staging attested source files and SHA-256 checksums, and publishing immutable releases.
+
 ## Maintainer: initial GitHub publication
 
 Run `scripts/bootstrap-github.sh --dry-run` to see the plan without making GitHub calls. Review the files to publish (including any agent configuration), run the project checks, and create a single signed initial commit on `main`. Publish only after approving that commit for public release:
