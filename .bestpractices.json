@@ -72,6 +72,8 @@
   "repo_interim_status": "Met",
   "report_archive_justification": "The enabled public GitHub Issues tracker is the searchable archive for project reports and responses: https://github.com/Scetrov/pqping/issues?q=is%3Aissue",
   "report_archive_status": "Met",
+  "report_process_justification": "Users can submit bug reports through the project's enabled public GitHub Issues tracker: https://github.com/Scetrov/pqping/issues",
+  "report_process_status": "Met",
   "report_responses_justification": "The maintainer confirmed zero eligible bug reports across all intake channels in the evaluation period; none awaited acknowledgement.",
   "report_responses_status": "Met",
   "report_tracker_justification": "The public GitHub Issues tracker is enabled and is used as the documented place for filing individual reports: https://github.com/Scetrov/pqping/issues",

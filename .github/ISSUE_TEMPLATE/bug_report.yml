@@ -1,0 +1,35 @@
+name: Bug or accessibility report
+description: Report unexpected pqping behaviour or an accessibility barrier.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is public. For a vulnerability, use [private security reporting](https://github.com/Scetrov/pqping/security/advisories/new) instead. Do not include secrets, credentials, or private endpoints.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Version and environment
+      description: Include the release or commit, OS, and whether you used the HTTPS-only or native build. If relevant, include your terminal and any assistive technology you are comfortable sharing.
+      placeholder: v0.1.0, Linux, native build with libssh 0.12.2
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce or task you could not complete
+      description: A redacted command or plain-text description is enough. Screenshots are optional.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the verdict, exit code, or relevant redacted output if available.
+    validations:
+      required: true

@@ -4,7 +4,9 @@
 
 `pqping` checks whether one HTTPS or SSH endpoint can complete an identity-verified transport handshake using the tool's strict post-quantum key exchange (KEX) policy. It does not fetch a page, log in to SSH, or enrol host keys.
 
-Get the source from [GitHub](https://github.com/Scetrov/pqping) and follow the build steps below. File bugs or suggestions in [GitHub Issues](https://github.com/Scetrov/pqping/issues), see [CONTRIBUTING.md](CONTRIBUTING.md) to send changes, and use the [security policy](SECURITY.md) for private vulnerability reports. See the [changelog](CHANGELOG.md) for release notes in preparation.
+Get the source from [GitHub](https://github.com/Scetrov/pqping) and follow the build steps below. File bugs or suggestions in [GitHub Issues](https://github.com/Scetrov/pqping/issues), see [CONTRIBUTING.md](CONTRIBUTING.md) to send changes, and use the [security policy](SECURITY.md) for private vulnerability reports. See the [published releases](https://github.com/Scetrov/pqping/releases) for release notes.
+
+See the [Code of Conduct](CODE_OF_CONDUCT.md) for participation and moderation guidelines and [Accessibility](ACCESSIBILITY.md) for plain-text output and how to report barriers.
 
 ## License
 
