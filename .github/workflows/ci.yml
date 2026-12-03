@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+          cache: false
+      - name: Test and vet the HTTPS-only build
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          go build -mod=readonly ./...
+          go test -mod=readonly ./...
+          go vet -mod=readonly ./...
+      - name: Build the pinned libssh dependency
+        # SHA-256 of the upstream release, verified against libssh's signed tarball.
+        run: |
+          cd "$RUNNER_TEMP" || exit 1
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --max-time 90 \
+            https://www.libssh.org/files/0.12/libssh-0.12.2.tar.xz -o libssh.tar.xz
+          echo '49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f  libssh.tar.xz' | sha256sum --check --strict
+          tar -xf libssh.tar.xz
+          cmake -S libssh-0.12.2 -B libssh-build \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/libssh" \
+            -DCMAKE_INSTALL_LIBDIR=lib -DWITH_EXAMPLES=OFF -DWITH_GSSAPI=OFF -DWITH_SERVER=OFF
+          cmake --build libssh-build --parallel 2
+          cmake --install libssh-build
+      - name: Test and vet the native HTTPS and SSH build
+        env:
+          CGO_ENABLED: '1'
+        run: |
+          export PKG_CONFIG_PATH="$RUNNER_TEMP/libssh/lib/pkgconfig"
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/libssh/lib"
+          go test -mod=readonly ./...
+          go test -mod=readonly -count=1 -tags integration -v ./...
+          go vet -mod=readonly ./...
