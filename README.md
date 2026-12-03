@@ -1,6 +1,10 @@
 # pqping
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17453/badge)](https://www.bestpractices.dev/projects/17453)
+
 `pqping` checks whether one HTTPS or SSH endpoint can complete an identity-verified transport handshake using the tool's strict post-quantum key exchange (KEX) policy. It does not fetch a page, log in to SSH, or enrol host keys.
+
+Get the source from [GitHub](https://github.com/Scetrov/pqping) and follow the build steps below. File bugs or suggestions in [GitHub Issues](https://github.com/Scetrov/pqping/issues), see [CONTRIBUTING.md](CONTRIBUTING.md) to send changes, and use the [security policy](SECURITY.md) for private vulnerability reports. See the [changelog](CHANGELOG.md) for release notes in preparation.
 
 ## License
 
@@ -46,9 +50,9 @@ Complete peer algorithm advertisements are unavailable through the backends' pub
 With libssh available:
 
 ```sh
-go test ./...
-go test -tags integration ./...
-go vet ./...
+go test -mod=readonly ./...
+go test -mod=readonly -tags integration ./...
+go vet -mod=readonly ./...
 ```
 
 The integration test builds and runs the executable against loopback HTTPS and SSH fixtures using temporary trust files. It checks hybrid success, HTTPS fallback, revoked SSH identity, and secret omission. The fixtures reject unexpected application data or SSH authentication.
@@ -63,4 +67,4 @@ scripts/bootstrap-github.sh --apply "$reviewed_sha"
 
 Set `reviewed_sha` to the full SHA of the commit you approved. This requires Git and `gh` authenticated as `Scetrov` on `github.com`. It creates public `Scetrov/pqping`, pushes the reviewed commit to `main`, and verifies the repository settings and a ruleset blocking default-branch deletion and force pushes. It does not add a local `origin`. If a step fails after creation, inspect the remote and finish the remaining steps there; do not rerun the bootstrap against the existing repository.
 
-`.bestpractices.json` proposes evidence-backed answers for the OpenSSF Best Practices Passing badge. It does not enroll the project or assert that it has earned the badge. Verify the published evidence links and assess GitHub settings and operational criteria before submitting any badge answers.
+[The Passing assessment](docs/openssf-passing.md) separates evidence from missing controls and maintainer attestations. `.bestpractices.json` proposes answers for the [existing OpenSSF Best Practices project](https://www.bestpractices.dev/projects/17453); it does not change the badge record. Verify the proposed evidence links before submitting answers.
