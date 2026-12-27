@@ -14,7 +14,7 @@ See the [Code of Conduct](CODE_OF_CONDUCT.md) for participation and moderation g
 
 ## Build
 
-Use a security-patched Go 1.26 or later toolchain. To build with SSH support on Unix, install a C compiler, `pkg-config`, and libssh 0.12.2 or later built with `mlkem768x25519-sha256` support. Both the libssh development files and the matching runtime library must be discoverable. If installed in a private prefix, point `PKG_CONFIG_PATH` at its `libssh.pc` directory and configure the runtime loader for that prefix. Keep the Go toolchain and native library updated separately.
+Use Go 1.27.5 or later. To build with SSH support on Unix, install a C compiler, `pkg-config`, and libssh 0.12.2 or later built with `mlkem768x25519-sha256` support. Both the libssh development files and the matching runtime library must be discoverable. If installed in a private prefix, point `PKG_CONFIG_PATH` at its `libssh.pc` directory and configure the runtime loader for that prefix. Keep the Go toolchain and native library updated separately.
 
 ```sh
 go build -o pqping .
